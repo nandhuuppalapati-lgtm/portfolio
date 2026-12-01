@@ -1,3 +1,4 @@
+import { FALLBACK_PORTFOLIO } from '../data/fallbackPortfolio';
 import type {
   ContactPayload,
   ContactResponse,
@@ -7,14 +8,24 @@ import type {
   StoredContactMessage,
 } from '../types/portfolio';
 
+const API_BASE = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/$/, '') || '';
+
+function apiUrl(path: string): string {
+  return `${API_BASE}${path}`;
+}
+
 export async function fetchPortfolio(): Promise<{ data: PortfolioData; latencyMs: number }> {
   const start = performance.now();
-  const res = await fetch('/api/portfolio');
-  if (!res.ok) {
-    throw new Error(`Failed to fetch portfolio: ${res.status}`);
+  try {
+    const res = await fetch(apiUrl('/api/portfolio'));
+    if (!res.ok) {
+      return { data: FALLBACK_PORTFOLIO, latencyMs: Math.round(performance.now() - start) };
+    }
+    const data: PortfolioData = await res.json();
+    return { data, latencyMs: Math.round(performance.now() - start) };
+  } catch {
+    return { data: FALLBACK_PORTFOLIO, latencyMs: Math.round(performance.now() - start) };
   }
-  const data: PortfolioData = await res.json();
-  return { data, latencyMs: Math.round(performance.now() - start) };
 }
 
 export async function probeEndpoint(path: string): Promise<{
@@ -23,7 +34,7 @@ export async function probeEndpoint(path: string): Promise<{
   payload: unknown;
 }> {
   const start = performance.now();
-  const res = await fetch(path);
+  const res = await fetch(apiUrl(path));
   const payload = await res.json();
   return {
     status: res.status,
@@ -33,7 +44,7 @@ export async function probeEndpoint(path: string): Promise<{
 }
 
 export async function submitContact(payload: ContactPayload): Promise<ContactResponse> {
-  const res = await fetch('/api/contact', {
+  const res = await fetch(apiUrl('/api/contact'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
@@ -48,7 +59,7 @@ export async function submitContact(payload: ContactPayload): Promise<ContactRes
 // ---------------- ADMIN API CLIENT ----------------
 
 export async function adminLogin(passcode: string): Promise<string> {
-  const res = await fetch('/api/admin/login', {
+  const res = await fetch(apiUrl('/api/admin/login'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ passcode }),
@@ -62,7 +73,7 @@ export async function adminLogin(passcode: string): Promise<string> {
 }
 
 export async function adminFetchMessages(token: string): Promise<StoredContactMessage[]> {
-  const res = await fetch('/api/admin/messages', {
+  const res = await fetch(apiUrl('/api/admin/messages'), {
     headers: { Authorization: `Bearer ${token}` },
   });
   if (!res.ok) throw new Error('Unauthorized or session expired');
@@ -73,7 +84,7 @@ export async function adminToggleMessageRead(
   token: string,
   msgId: string
 ): Promise<StoredContactMessage> {
-  const res = await fetch(`/api/admin/messages/${msgId}`, {
+  const res = await fetch(apiUrl(`/api/admin/messages/${msgId}`), {
     method: 'PATCH',
     headers: { Authorization: `Bearer ${token}` },
   });
@@ -82,7 +93,7 @@ export async function adminToggleMessageRead(
 }
 
 export async function adminDeleteMessage(token: string, msgId: string): Promise<void> {
-  const res = await fetch(`/api/admin/messages/${msgId}`, {
+  const res = await fetch(apiUrl(`/api/admin/messages/${msgId}`), {
     method: 'DELETE',
     headers: { Authorization: `Bearer ${token}` },
   });
@@ -93,7 +104,7 @@ export async function adminUpdateProfile(
   token: string,
   payload: ProfileUpdatePayload
 ): Promise<PortfolioData> {
-  const res = await fetch('/api/admin/profile', {
+  const res = await fetch(apiUrl('/api/admin/profile'), {
     method: 'PUT',
     headers: {
       'Content-Type': 'application/json',
@@ -109,7 +120,7 @@ export async function adminAddProject(
   token: string,
   payload: ProjectCreatePayload
 ): Promise<PortfolioData> {
-  const res = await fetch('/api/admin/projects', {
+  const res = await fetch(apiUrl('/api/admin/projects'), {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -125,7 +136,7 @@ export async function adminDeleteProject(
   token: string,
   projectId: string
 ): Promise<PortfolioData> {
-  const res = await fetch(`/api/admin/projects/${projectId}`, {
+  const res = await fetch(apiUrl(`/api/admin/projects/${projectId}`), {
     method: 'DELETE',
     headers: { Authorization: `Bearer ${token}` },
   });

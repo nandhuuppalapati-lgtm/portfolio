@@ -29,8 +29,9 @@ from schemas import (
 )
 
 BASE_DIR = Path(__file__).resolve().parent
-MESSAGES_FILE = BASE_DIR / "contact_messages.json"
-PORTFOLIO_STORE_FILE = BASE_DIR / "portfolio_store.json"
+DATA_DIR = BASE_DIR if os.access(BASE_DIR, os.W_OK) else Path("/tmp")
+MESSAGES_FILE = DATA_DIR / "contact_messages.json"
+PORTFOLIO_STORE_FILE = DATA_DIR / "portfolio_store.json"
 FRONTEND_DIST = BASE_DIR.parent / "frontend" / "dist"
 
 ADMIN_PASSCODE = os.getenv("PORTFOLIO_ADMIN_PASS", "bhavya2026")
